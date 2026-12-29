@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام إدارة المخازن والمبيعات الذكي</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -25,6 +28,19 @@
             to { opacity: 1; transform: scale(1) translateY(0); }
         }
         #reader video { border-radius: 0.75rem; object-fit: cover; }
+
+        /* تنسيقات الوضع الليلي (Dark Mode) */
+        html.dark body { background-color: #0b1120; color: #e2e8f0; }
+        html.dark .bg-white { background-color: #111827 !important; color: #e2e8f0 !important; }
+        html.dark .bg-slate-50 { background-color: #1e293b !important; }
+        html.dark .bg-slate-100 { background-color: #1f2937 !important; color: #cbd5e1 !important; }
+        html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; }
+        html.dark .text-slate-900, html.dark .text-slate-800 { color: #f1f5f9 !important; }
+        html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+        html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+        html.dark input, html.dark select { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+        html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
+        html.dark #qr-canvas-wrap { background-color: #ffffff !important; }
 
         /* تنسيقات الطباعة للفاتورة وQR Code */
         @media print {
@@ -53,11 +69,17 @@
                 <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
                     <i class="fa-solid fa-boxes-stacked text-3xl text-white"></i>
                 </div>
-                <h1 class="text-2xl font-extrabold tracking-tight">نظام إدارة المخازن</h1>
+                <h1 class="text-2xl font-extrabold tracking-tight">  china brand</h1>
                 <p class="text-xs text-slate-400 mt-1">أدخل بيانات حسابك للمتابعة</p>
             </div>
 
-            <form id="login-form" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+            <div class="px-6 pt-4 flex justify-end">
+                <button type="button" onclick="toggleDarkMode()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-moon"></i>
+                    <span>تبديل الوضع الليلي</span>
+                </button>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)" class="p-6 pt-3 space-y-4">
                 <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-4 py-3 rounded-xl flex items-center gap-2">
                     <i class="fa-solid fa-circle-exclamation text-rose-500 text-sm"></i>
                     <span>اسم المستخدم أو كلمة المرور غير صحيحة!</span>
@@ -99,7 +121,7 @@
                         <i class="fa-solid fa-boxes-stacked text-xl text-white"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">نظام إدارة المخازن والمبيعات</h1>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">   china brand</h1>
                         <div class="flex flex-wrap items-center gap-2 mt-0.5">
                             <span id="role-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                 <i class="fa-solid fa-crown ml-1"></i>صاحب المحل
@@ -133,6 +155,10 @@
                 <button onclick="openAddModal()" data-admin-only="true" class="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl shadow-md transition-all flex items-center gap-1.5 text-xs sm:text-sm">
                     <i class="fa-solid fa-plus"></i>
                     <span>إضافة منتج</span>
+                </button>
+                <button onclick="toggleDarkMode()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold py-2 px-3 rounded-xl text-xs transition-all flex items-center gap-1.5 border border-slate-700" title="تبديل الوضع الليلي / النهاري">
+                    <i id="dark-mode-icon" class="fa-solid fa-moon"></i>
+                    <span id="dark-mode-label">ليلي</span>
                 </button>
                 <button onclick="logout()" class="hidden lg:flex bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 font-bold py-2 px-3.5 rounded-xl text-xs transition-all items-center gap-1.5">
                     <i class="fa-solid fa-right-from-bracket"></i>
@@ -678,6 +704,71 @@
         </div>
     </div>
 
+    <!-- ==================== إنذار في منتصف الشاشة قبل تأكيد المرتجع ==================== -->
+    <div id="return-warning-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border-2 border-rose-500/60">
+            <div class="bg-rose-600 text-white px-6 py-4 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-base">إنذار قبل تسجيل المرتجع!</h3>
+                    <p class="text-[11px] text-rose-100">سيتم تعديل الفاتورة وإرجاع الكمية للمخزن فوراً</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3 text-sm text-center">
+                <p class="font-bold text-slate-800">هل أنت متأكد من إتمام المرتجع على الفاتورة <span id="warn-inv-num" class="font-mono text-rose-600"></span>؟</p>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-1.5 text-xs text-right">
+                    <div class="flex justify-between"><span class="text-slate-600">المنتج:</span><span id="warn-prod-name" class="font-bold text-slate-900"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">الكمية المرتجعة:</span><span id="warn-ret-qty" class="font-extrabold text-rose-700"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">المبلغ المسترد:</span><span id="warn-refund" class="font-extrabold text-rose-700"></span></div>
+                    <div id="warn-reason-row" class="hidden flex justify-between"><span class="text-slate-600">السبب:</span><span id="warn-reason" class="font-bold text-slate-800"></span></div>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="executeConfirmedReturn()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 rounded-xl text-sm shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>نعم، نفّذ المرتجع</span>
+                    </button>
+                    <button type="button" onclick="closeReturnWarningModal()" class="px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm">
+                        تراجع
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== إنذار في منتصف الشاشة قبل التراجع عن البيع ==================== -->
+    <div id="undo-warning-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border-2 border-rose-500/60">
+            <div class="bg-rose-600 text-white px-6 py-4 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-base">إنذار قبل التراجع عن البيع!</h3>
+                    <p class="text-[11px] text-rose-100">سيتم حذف الفاتورة وإرجاع كامل الكمية للمخزن</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3 text-sm text-center">
+                <p class="font-bold text-slate-800">هل أنت متأكد من التراجع عن الفاتورة <span id="undo-inv-num" class="font-mono text-rose-600"></span>؟</p>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-1.5 text-xs text-right">
+                    <div class="flex justify-between"><span class="text-slate-600">المنتج:</span><span id="undo-prod-name" class="font-bold text-slate-900"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">الكمية التي سترجع للمخزن:</span><span id="undo-qty" class="font-extrabold text-rose-700"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">إجمالي الفاتورة الملغاة:</span><span id="undo-total" class="font-extrabold text-rose-700"></span></div>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="executeConfirmedUndoSale()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 rounded-xl text-sm shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>نعم، أوافق على التراجع</span>
+                    </button>
+                    <button type="button" onclick="closeUndoWarningModal()" class="px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm">
+                        إلغاء
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- منطقة الطباعة الخفية -->
     <div id="print-area" class="hidden"></div>
 
@@ -778,6 +869,7 @@
         }
 
         function initApp() {
+            applyDarkMode(localStorage.getItem(STORAGE_DARK_MODE) === '1');
             document.getElementById('sales-date-picker').value = getTodayStr();
             try {
                 products = JSON.parse(localStorage.getItem(STORAGE_PRODUCTS)) || [...defaultProducts];
@@ -1342,7 +1434,9 @@
             document.getElementById('ret-new-total').textContent = formatCurrency(remQty * unitSell);
         }
 
-        async function submitInvoiceReturn(event) {
+        let pendingReturnPayload = null;
+
+        function submitInvoiceReturn(event) {
             event.preventDefault();
             if (!requireAdmin() || !currentReturnSale) return;
 
@@ -1355,6 +1449,32 @@
                 showToast('أدخل كمية مرتجعة صحيحة!', 'warning');
                 return;
             }
+
+            pendingReturnPayload = { sale, retQty, reason };
+            document.getElementById('warn-inv-num').textContent = `#${getInvoiceShortId(sale.id)}`;
+            document.getElementById('warn-prod-name').textContent = sale.productName;
+            document.getElementById('warn-ret-qty').textContent = `${retQty} قطعة`;
+            document.getElementById('warn-refund').textContent = formatCurrency(retQty * (Number(sale.sellPrice) || 0));
+
+            const reasonRow = document.getElementById('warn-reason-row');
+            if (reason) {
+                document.getElementById('warn-reason').textContent = reason;
+                reasonRow.classList.remove('hidden');
+            } else {
+                reasonRow.classList.add('hidden');
+            }
+            document.getElementById('return-warning-modal').classList.remove('hidden');
+        }
+
+        function closeReturnWarningModal() {
+            pendingReturnPayload = null;
+            document.getElementById('return-warning-modal').classList.add('hidden');
+        }
+
+        async function executeConfirmedReturn() {
+            if (!requireAdmin() || !pendingReturnPayload) return;
+            const { sale, retQty, reason } = pendingReturnPayload;
+            const curQty = Number(sale.qty) || 0;
 
             const prodRef = db.collection('products').doc(sale.productId || String(sale.barcode));
             const saleRef = db.collection('sales').doc(sale.id);
@@ -1382,6 +1502,7 @@
                         });
                     }
                 });
+                closeReturnWarningModal();
                 closeReturnModal();
                 showToast(newQty <= 0
                     ? `تم إرجاع كامل الفاتورة (#${getInvoiceShortId(sale.id)}) للمخزن وحذفها`
@@ -1393,22 +1514,62 @@
             }
         }
 
-        async function undoSale(saleId) {
+        const STORAGE_DARK_MODE = 'smart_inventory_dark_mode_v1';
+        function applyDarkMode(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('dark-mode-icon');
+            const label = document.getElementById('dark-mode-label');
+            if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            if (label) label.textContent = isDark ? 'نهاري' : 'ليلي';
+        }
+        function toggleDarkMode() {
+            const next = !document.documentElement.classList.contains('dark');
+            localStorage.setItem(STORAGE_DARK_MODE, next ? '1' : '0');
+            applyDarkMode(next);
+        }
+
+        let pendingUndoSale = null;
+
+        function undoSale(saleId) {
             if (!requireAdmin()) return;
             const sale = sales.find(s => s.id === saleId);
             if (!sale) return;
 
+            pendingUndoSale = sale;
+            document.getElementById('undo-inv-num').textContent = `#${getInvoiceShortId(sale.id)}`;
+            document.getElementById('undo-prod-name').textContent = sale.productName;
+            document.getElementById('undo-qty').textContent = `${sale.qty} قطعة`;
+            document.getElementById('undo-total').textContent = formatCurrency(sale.total);
+            document.getElementById('undo-warning-modal').classList.remove('hidden');
+        }
+
+        function closeUndoWarningModal() {
+            pendingUndoSale = null;
+            document.getElementById('undo-warning-modal').classList.add('hidden');
+        }
+
+        async function executeConfirmedUndoSale() {
+            if (!requireAdmin() || !pendingUndoSale) return;
+            const sale = pendingUndoSale;
+            const saleId = sale.id;
+
             const prodRef = db.collection('products').doc(sale.productId || String(sale.barcode));
             const saleRef = db.collection('sales').doc(saleId);
 
-            await db.runTransaction(async (tx) => {
-                const snap = await tx.get(prodRef);
-                if (snap.exists) {
-                    tx.update(prodRef, { qty: Number(snap.data().qty || 0) + Number(sale.qty || 0) });
-                }
-                tx.delete(saleRef);
-            });
-            showToast(`تم التراجع عن البيع وإرجاع (${sale.qty}) للمخزن`);
+            try {
+                await db.runTransaction(async (tx) => {
+                    const snap = await tx.get(prodRef);
+                    if (snap.exists) {
+                        tx.update(prodRef, { qty: Number(snap.data().qty || 0) + Number(sale.qty || 0) });
+                    }
+                    tx.delete(saleRef);
+                });
+                closeUndoWarningModal();
+                showToast(`تم التراجع عن البيع وإرجاع (${sale.qty}) للمخزن`);
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر التراجع عن البيع، حاول مرة أخرى', 'error');
+            }
         }
 
         // ==================== QR Code المنتج للطباعة ====================
