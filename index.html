@@ -337,12 +337,27 @@
                 </div>
             </div>
 
+            <!-- البحث عن فاتورة برقم الفاتورة -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+                <div class="relative flex-grow max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="invoice-search-input" oninput="renderSalesTable()" placeholder="ابحث برقم الفاتورة (آخر 6 أرقام أو الرقم كامل) أو اسم المنتج..." class="w-full pr-10 pl-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all">
+                    <button id="clear-invoice-search-btn" onclick="clearInvoiceSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="text-xs font-bold text-slate-500 flex items-center gap-2">
+                    <span id="invoice-search-note" class="bg-slate-100 px-3 py-1.5 rounded-lg">البحث برقم الفاتورة يبحث في كل التواريخ</span>
+                </div>
+            </div>
+
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-right border-collapse">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs sm:text-sm font-bold">
-                                <th class="py-3.5 px-3 whitespace-nowrap">الوقت</th>
+                                <th class="py-3.5 px-3 whitespace-nowrap">رقم الفاتورة</th>
+                                <th class="py-3.5 px-3 whitespace-nowrap">التاريخ / الوقت</th>
                                 <th class="py-3.5 px-3 whitespace-nowrap">المنتج</th>
                                 <th class="py-3.5 px-3 whitespace-nowrap text-center">الكمية</th>
                                 <th class="py-3.5 px-3 whitespace-nowrap">الإجمالي</th>
@@ -591,6 +606,7 @@
                         <span class="font-mono" id="inv-barcode"></span>
                     </div>
                 </div>
+                <div id="inv-return-info" class="hidden text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 font-bold"></div>
                 <div class="flex justify-between items-center text-base font-extrabold text-slate-900">
                     <span>الإجمالي المطلوب:</span>
                     <span id="inv-total" class="text-emerald-700"></span>
@@ -603,6 +619,62 @@
                 </button>
                 <button onclick="closeInvoiceModal()" class="px-5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إغلاق</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة تعديل الفاتورة / تسجيل مرتجع ==================== -->
+    <div id="return-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="bg-amber-600 text-white px-5 py-3.5 flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>تعديل الفاتورة / تسجيل مرتجع</span>
+                </h3>
+                <button onclick="closeReturnModal()" class="text-amber-100 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitInvoiceReturn(event)" class="p-5 space-y-4 text-sm">
+                <input type="hidden" id="return-sale-id">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">رقم الفاتورة:</span><span id="ret-inv-num" class="font-mono font-bold text-slate-800"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">المنتج:</span><span id="ret-prod-name" class="font-bold text-slate-800"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">الكمية الحالية في الفاتورة:</span><span id="ret-cur-qty" class="font-extrabold text-blue-700"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">سعر البيع للقطعة:</span><span id="ret-unit-price" class="font-bold text-slate-700"></span></div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">الكمية المرتجعة (التي سيتم إرجاعها للمخزن):</label>
+                    <input type="number" id="return-qty-input" min="1" required oninput="updateReturnPreview()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-extrabold text-center text-base focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                    <p id="return-qty-hint" class="text-[11px] text-slate-500 mt-1">أدخل عدد القطع المرتجعة (جزئي أو كامل الفاتورة).</p>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">سبب المرتجع / ملاحظة (اختياري):</label>
+                    <input type="text" id="return-reason-input" placeholder="مثال: استبدال أو عيب صناعة..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1 text-xs">
+                    <div class="flex justify-between font-bold text-amber-900">
+                        <span>المبلغ المسترد للعميل:</span>
+                        <span id="ret-refund-amount">0 ج.م</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-emerald-800">
+                        <span>الكمية المتبقية في الفاتورة:</span>
+                        <span id="ret-remaining-qty">0</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-slate-800">
+                        <span>إجمالي الفاتورة بعد التعديل:</span>
+                        <span id="ret-new-total">0 ج.م</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check"></i>
+                        <span>تأكيد المرتجع وتحديث الفاتورة</span>
+                    </button>
+                    <button type="button" onclick="closeReturnModal()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1126,14 +1198,46 @@
             renderSalesTable();
         }
 
+        function clearInvoiceSearch() {
+            document.getElementById('invoice-search-input').value = '';
+            renderSalesTable();
+        }
+
+        function getInvoiceShortId(saleId) {
+            return String(saleId || '').slice(-6);
+        }
+
         function renderSalesTable() {
             const datePicker = document.getElementById('sales-date-picker');
             if (!isAdmin()) datePicker.value = getTodayStr();
             const selectedDate = datePicker.value || getTodayStr();
+            const invSearchInput = document.getElementById('invoice-search-input');
+            const invQuery = invSearchInput ? invSearchInput.value.trim().toLowerCase().replace(/^#/, '') : '';
+            const clearBtn = document.getElementById('clear-invoice-search-btn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', invQuery.length === 0);
+
+            const noteEl = document.getElementById('invoice-search-note');
+            if (noteEl) {
+                noteEl.textContent = invQuery
+                    ? (isAdmin() ? `نتائج البحث عن: "${invQuery}" (في كل التواريخ)` : `نتائج البحث عن: "${invQuery}" (في مبيعات اليوم)`)
+                    : 'البحث برقم الفاتورة يبحث في كل التواريخ';
+            }
+
             const tbody = document.getElementById('sales-table-body');
             const emptyState = document.getElementById('sales-empty-state');
 
-            const filtered = sales.filter(s => s.date === selectedDate);
+            const filtered = sales.filter(s => {
+                if (invQuery) {
+                    if (!isAdmin() && s.date !== getTodayStr()) return false;
+                    const shortId = getInvoiceShortId(s.id).toLowerCase();
+                    const fullId = String(s.id || '').toLowerCase();
+                    const pName = String(s.productName || '').toLowerCase();
+                    const barcode = String(s.barcode || '').toLowerCase();
+                    return shortId.includes(invQuery) || fullId.includes(invQuery) || pName.includes(invQuery) || barcode.includes(invQuery);
+                }
+                return s.date === selectedDate;
+            });
+
             let totalSales = 0, totalCash = 0, totalInsta = 0, totalProfit = 0;
             filtered.forEach(s => {
                 const tot = Number(s.total) || 0;
@@ -1157,12 +1261,19 @@
                 const payBadge = isInsta
                     ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">إنستا باي</span>'
                     : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">نقدي</span>';
+                const retBadge = (Number(s.returnedQty) > 0)
+                    ? `<span class="block text-[10px] font-bold text-amber-700 mt-0.5">مرتجع: ${s.returnedQty}</span>`
+                    : '';
 
                 const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 transition-colors';
+                tr.className = (Number(s.returnedQty) > 0) ? 'bg-amber-50/40 hover:bg-amber-50/70 transition-colors' : 'hover:bg-slate-50 transition-colors';
                 tr.innerHTML = `
-                    <td class="py-3 px-3 text-xs text-slate-500 font-semibold whitespace-nowrap">${escapeHtml(s.time || '')}</td>
-                    <td class="py-3 px-3 font-bold text-slate-800">${escapeHtml(s.productName)}</td>
+                    <td class="py-3 px-3 font-mono text-xs font-extrabold text-blue-700 whitespace-nowrap">#${escapeHtml(getInvoiceShortId(s.id))}</td>
+                    <td class="py-3 px-3 text-xs text-slate-500 font-semibold whitespace-nowrap">
+                        <span class="block">${escapeHtml(s.date || '')}</span>
+                        <span class="text-[11px]">${escapeHtml(s.time || '')}</span>
+                    </td>
+                    <td class="py-3 px-3 font-bold text-slate-800">${escapeHtml(s.productName)}${retBadge}</td>
                     <td class="py-3 px-3 text-center font-extrabold text-slate-800">${s.qty}</td>
                     <td class="py-3 px-3 font-extrabold text-emerald-700 whitespace-nowrap">${formatCurrency(s.total)}</td>
                     <td class="py-3 px-3 whitespace-nowrap">${payBadge}</td>
@@ -1174,7 +1285,10 @@
                                 <i class="fa-solid fa-receipt"></i>
                             </button>
                             ${isAdmin() ? `
-                                <button onclick="undoSale('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-bold transition-colors" title="تراجع وإرجاع للمخزن">
+                                <button onclick="openReturnModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-200 text-xs font-bold transition-colors" title="تعديل الفاتورة / مرتجع جزئي أو كلي">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button onclick="undoSale('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-bold transition-colors" title="حذف وإرجاع كامل الكمية للمخزن">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
                             ` : ''}
@@ -1183,6 +1297,100 @@
                 `;
                 tbody.appendChild(tr);
             });
+        }
+
+        // ==================== تعديل الفاتورة / تسجيل مرتجع ====================
+        let currentReturnSale = null;
+
+        function openReturnModal(saleId) {
+            if (!requireAdmin()) return;
+            const sale = sales.find(s => s.id === saleId);
+            if (!sale) return;
+            currentReturnSale = sale;
+
+            document.getElementById('return-sale-id').value = sale.id;
+            document.getElementById('ret-inv-num').textContent = `#${getInvoiceShortId(sale.id)}`;
+            document.getElementById('ret-prod-name').textContent = sale.productName;
+            document.getElementById('ret-cur-qty').textContent = sale.qty;
+            document.getElementById('ret-unit-price').textContent = formatCurrency(sale.sellPrice);
+
+            const qtyInput = document.getElementById('return-qty-input');
+            qtyInput.max = sale.qty;
+            qtyInput.value = 1;
+            document.getElementById('return-reason-input').value = '';
+            updateReturnPreview();
+
+            document.getElementById('return-modal').classList.remove('hidden');
+        }
+
+        function closeReturnModal() {
+            currentReturnSale = null;
+            document.getElementById('return-modal').classList.add('hidden');
+        }
+
+        function updateReturnPreview() {
+            if (!currentReturnSale) return;
+            const curQty = Number(currentReturnSale.qty) || 0;
+            const unitSell = Number(currentReturnSale.sellPrice) || 0;
+            let retQty = parseInt(document.getElementById('return-qty-input').value, 10) || 0;
+            if (retQty < 0) retQty = 0;
+            if (retQty > curQty) retQty = curQty;
+
+            const remQty = curQty - retQty;
+            document.getElementById('ret-refund-amount').textContent = formatCurrency(retQty * unitSell);
+            document.getElementById('ret-remaining-qty').textContent = remQty === 0 ? '0 (إلغاء الفاتورة بالكامل)' : remQty;
+            document.getElementById('ret-new-total').textContent = formatCurrency(remQty * unitSell);
+        }
+
+        async function submitInvoiceReturn(event) {
+            event.preventDefault();
+            if (!requireAdmin() || !currentReturnSale) return;
+
+            const sale = currentReturnSale;
+            const curQty = Number(sale.qty) || 0;
+            const retQty = parseInt(document.getElementById('return-qty-input').value, 10) || 0;
+            const reason = document.getElementById('return-reason-input').value.trim();
+
+            if (retQty <= 0 || retQty > curQty) {
+                showToast('أدخل كمية مرتجعة صحيحة!', 'warning');
+                return;
+            }
+
+            const prodRef = db.collection('products').doc(sale.productId || String(sale.barcode));
+            const saleRef = db.collection('sales').doc(sale.id);
+            const newQty = curQty - retQty;
+
+            try {
+                await db.runTransaction(async (tx) => {
+                    const pSnap = await tx.get(prodRef);
+                    if (pSnap.exists) {
+                        tx.update(prodRef, { qty: Number(pSnap.data().qty || 0) + retQty });
+                    }
+                    if (newQty <= 0) {
+                        tx.delete(saleRef);
+                    } else {
+                        const unitSell = Number(sale.sellPrice) || 0;
+                        const unitBuy = Number(sale.buyPrice) || 0;
+                        const prevReturned = Number(sale.returnedQty) || 0;
+                        tx.update(saleRef, {
+                            qty: newQty,
+                            total: newQty * unitSell,
+                            profit: newQty * (unitSell - unitBuy),
+                            returnedQty: prevReturned + retQty,
+                            lastReturnNote: reason || sale.lastReturnNote || '',
+                            lastReturnAt: new Date().toLocaleString('ar-EG')
+                        });
+                    }
+                });
+                closeReturnModal();
+                showToast(newQty <= 0
+                    ? `تم إرجاع كامل الفاتورة (#${getInvoiceShortId(sale.id)}) للمخزن وحذفها`
+                    : `تم تسجيل مرتجع (${retQty}) قطعة وتعديل الفاتورة #${getInvoiceShortId(sale.id)}`
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر تعديل الفاتورة، حاول مرة أخرى', 'error');
+            }
         }
 
         async function undoSale(saleId) {
@@ -1259,6 +1467,13 @@
             document.getElementById('inv-unit-price').textContent = formatCurrency(sale.sellPrice);
             document.getElementById('inv-barcode').textContent = sale.barcode;
             document.getElementById('inv-total').textContent = formatCurrency(sale.total);
+            const retInfo = document.getElementById('inv-return-info');
+            if (Number(sale.returnedQty) > 0) {
+                retInfo.textContent = `تم تعديل هذه الفاتورة (مرتجع سابق: ${sale.returnedQty} قطعة${sale.lastReturnNote ? ' • ' + sale.lastReturnNote : ''})`;
+                retInfo.classList.remove('hidden');
+            } else {
+                retInfo.classList.add('hidden');
+            }
             document.getElementById('invoice-modal').classList.remove('hidden');
         }
 
