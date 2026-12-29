@@ -69,7 +69,7 @@
                 <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
                     <i class="fa-solid fa-boxes-stacked text-3xl text-white"></i>
                 </div>
-                <h1 class="text-2xl font-extrabold tracking-tight">  china brand</h1>
+                <h1 class="text-2xl font-extrabold tracking-tight">نظام إدارة المخازن</h1>
                 <p class="text-xs text-slate-400 mt-1">أدخل بيانات حسابك للمتابعة</p>
             </div>
 
@@ -121,7 +121,7 @@
                         <i class="fa-solid fa-boxes-stacked text-xl text-white"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">   china brand</h1>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">نظام إدارة المخازن والمبيعات</h1>
                         <div class="flex flex-wrap items-center gap-2 mt-0.5">
                             <span id="role-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                 <i class="fa-solid fa-crown ml-1"></i>صاحب المحل
@@ -670,7 +670,21 @@
                 <div>
                     <label class="block font-bold text-slate-700 mb-1.5">الكمية المرتجعة (التي سيتم إرجاعها للمخزن):</label>
                     <input type="number" id="return-qty-input" min="1" required oninput="updateReturnPreview()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-extrabold text-center text-base focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
-                    <p id="return-qty-hint" class="text-[11px] text-slate-500 mt-1">أدخل عدد القطع المرتجعة (جزئي أو كامل الفاتورة).</p>
+                    <p id="return-qty-hint" class="text-[11px] text-slate-500 mt-1">يمكنك إدخال 0 لتعديل طريقة الدفع فقط بدون مرتجع، أو إدخال كمية للمرتجع.</p>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">تعديل طريقة الدفع للفاتورة:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="ret-pay-cash" onclick="setReturnPaymentMethod('cash')" class="py-2 px-3 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800 flex items-center justify-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-money-bill-wave"></i>
+                            <span>نقدي (كاش)</span>
+                        </button>
+                        <button type="button" id="ret-pay-instapay" onclick="setReturnPaymentMethod('instapay')" class="py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-white text-slate-600 hover:border-purple-300 flex items-center justify-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                            <span>إنستا باي</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
@@ -722,6 +736,7 @@
                     <div class="flex justify-between"><span class="text-slate-600">المنتج:</span><span id="warn-prod-name" class="font-bold text-slate-900"></span></div>
                     <div class="flex justify-between"><span class="text-slate-600">الكمية المرتجعة:</span><span id="warn-ret-qty" class="font-extrabold text-rose-700"></span></div>
                     <div class="flex justify-between"><span class="text-slate-600">المبلغ المسترد:</span><span id="warn-refund" class="font-extrabold text-rose-700"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">طريقة الدفع الجديدة:</span><span id="warn-payment" class="font-extrabold text-slate-900"></span></div>
                     <div id="warn-reason-row" class="hidden flex justify-between"><span class="text-slate-600">السبب:</span><span id="warn-reason" class="font-bold text-slate-800"></span></div>
                 </div>
                 <div class="flex gap-2.5 pt-2">
@@ -1408,8 +1423,10 @@
 
             const qtyInput = document.getElementById('return-qty-input');
             qtyInput.max = sale.qty;
-            qtyInput.value = 1;
+            qtyInput.value = 0;
+            qtyInput.min = 0;
             document.getElementById('return-reason-input').value = '';
+            setReturnPaymentMethod(sale.paymentMethod === 'instapay' ? 'instapay' : 'cash');
             updateReturnPreview();
 
             document.getElementById('return-modal').classList.remove('hidden');
@@ -1435,6 +1452,21 @@
         }
 
         let pendingReturnPayload = null;
+        let currentReturnPaymentMethod = 'cash';
+
+        function setReturnPaymentMethod(method) {
+            currentReturnPaymentMethod = method === 'instapay' ? 'instapay' : 'cash';
+            const cashBtn = document.getElementById('ret-pay-cash');
+            const instaBtn = document.getElementById('ret-pay-instapay');
+            if (!cashBtn || !instaBtn) return;
+            if (currentReturnPaymentMethod === 'cash') {
+                cashBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800 flex items-center justify-center gap-1.5 transition-all';
+                instaBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-white text-slate-600 hover:border-purple-300 flex items-center justify-center gap-1.5 transition-all';
+            } else {
+                instaBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-purple-500 bg-purple-50 text-purple-800 flex items-center justify-center gap-1.5 transition-all';
+                cashBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-white text-slate-600 hover:border-emerald-300 flex items-center justify-center gap-1.5 transition-all';
+            }
+        }
 
         function submitInvoiceReturn(event) {
             event.preventDefault();
@@ -1444,17 +1476,19 @@
             const curQty = Number(sale.qty) || 0;
             const retQty = parseInt(document.getElementById('return-qty-input').value, 10) || 0;
             const reason = document.getElementById('return-reason-input').value.trim();
+            const paymentMethod = currentReturnPaymentMethod;
 
-            if (retQty <= 0 || retQty > curQty) {
+            if (retQty < 0 || retQty > curQty) {
                 showToast('أدخل كمية مرتجعة صحيحة!', 'warning');
                 return;
             }
 
-            pendingReturnPayload = { sale, retQty, reason };
+            pendingReturnPayload = { sale, retQty, reason, paymentMethod };
             document.getElementById('warn-inv-num').textContent = `#${getInvoiceShortId(sale.id)}`;
             document.getElementById('warn-prod-name').textContent = sale.productName;
             document.getElementById('warn-ret-qty').textContent = `${retQty} قطعة`;
             document.getElementById('warn-refund').textContent = formatCurrency(retQty * (Number(sale.sellPrice) || 0));
+            document.getElementById('warn-payment').textContent = paymentMethod === 'instapay' ? 'إنستا باي' : 'نقدي (كاش)';
 
             const reasonRow = document.getElementById('warn-reason-row');
             if (reason) {
@@ -1473,7 +1507,7 @@
 
         async function executeConfirmedReturn() {
             if (!requireAdmin() || !pendingReturnPayload) return;
-            const { sale, retQty, reason } = pendingReturnPayload;
+            const { sale, retQty, reason, paymentMethod } = pendingReturnPayload;
             const curQty = Number(sale.qty) || 0;
 
             const prodRef = db.collection('products').doc(sale.productId || String(sale.barcode));
@@ -1483,7 +1517,7 @@
             try {
                 await db.runTransaction(async (tx) => {
                     const pSnap = await tx.get(prodRef);
-                    if (pSnap.exists) {
+                    if (pSnap.exists && retQty > 0) {
                         tx.update(prodRef, { qty: Number(pSnap.data().qty || 0) + retQty });
                     }
                     if (newQty <= 0) {
@@ -1492,21 +1526,28 @@
                         const unitSell = Number(sale.sellPrice) || 0;
                         const unitBuy = Number(sale.buyPrice) || 0;
                         const prevReturned = Number(sale.returnedQty) || 0;
-                        tx.update(saleRef, {
+                        const updateObj = {
                             qty: newQty,
                             total: newQty * unitSell,
                             profit: newQty * (unitSell - unitBuy),
-                            returnedQty: prevReturned + retQty,
-                            lastReturnNote: reason || sale.lastReturnNote || '',
-                            lastReturnAt: new Date().toLocaleString('ar-EG')
-                        });
+                            paymentMethod: paymentMethod
+                        };
+                        if (retQty > 0 || reason) {
+                            updateObj.returnedQty = prevReturned + retQty;
+                            updateObj.lastReturnNote = reason || sale.lastReturnNote || '';
+                            updateObj.lastReturnAt = new Date().toLocaleString('ar-EG');
+                        }
+                        tx.update(saleRef, updateObj);
                     }
                 });
                 closeReturnWarningModal();
                 closeReturnModal();
+                const payLabel = paymentMethod === 'instapay' ? 'إنستا باي' : 'نقدي';
                 showToast(newQty <= 0
                     ? `تم إرجاع كامل الفاتورة (#${getInvoiceShortId(sale.id)}) للمخزن وحذفها`
-                    : `تم تسجيل مرتجع (${retQty}) قطعة وتعديل الفاتورة #${getInvoiceShortId(sale.id)}`
+                    : (retQty > 0
+                        ? `تم تسجيل مرتجع (${retQty}) قطعة وتحديث الفاتورة #${getInvoiceShortId(sale.id)} (${payLabel})`
+                        : `تم تحديث طريقة الدفع للفاتورة #${getInvoiceShortId(sale.id)} إلى ${payLabel}`)
                 );
             } catch (err) {
                 console.error(err);
